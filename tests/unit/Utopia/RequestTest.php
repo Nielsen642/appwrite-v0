@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Swoole\Http\Request as SwooleRequest;
 use Tests\Unit\Utopia\Request\Filters\First;
 use Tests\Unit\Utopia\Request\Filters\Second;
-use Utopia\Route;
+use Utopia\Http\Route;
 
 class RequestTest extends TestCase
 {
@@ -145,6 +145,21 @@ class RequestTest extends TestCase
         $this->assertSame('valueBaz', $params['baz']);
         $this->assertArrayHasKey('extra', $params);
         $this->assertSame('unexpected', $params['extra']);
+    }
+
+    public function testRouteIsScopedToRequestInstance(): void
+    {
+        $firstRequest = new Request(new SwooleRequest());
+        $secondRequest = new Request(new SwooleRequest());
+
+        $firstRoute = new Route(Request::METHOD_GET, '/first');
+        $secondRoute = new Route(Request::METHOD_GET, '/second');
+
+        $firstRequest->setRoute($firstRoute);
+        $secondRequest->setRoute($secondRoute);
+
+        $this->assertSame($firstRoute, $firstRequest->getRoute());
+        $this->assertSame($secondRoute, $secondRequest->getRoute());
     }
 
     /**
