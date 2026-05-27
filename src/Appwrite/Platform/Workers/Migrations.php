@@ -49,6 +49,7 @@ use Utopia\Platform\Action;
 use Utopia\Queue\Message;
 use Utopia\Storage\Device;
 use Utopia\System\System;
+use Utopia\Validator\Hostname;
 
 class Migrations extends Action
 {
@@ -207,13 +208,53 @@ class Migrations extends Action
                 throw new Exception(Exception::MIGRATION_SOURCE_PROJECT_NOT_FOUND);
             }
 
+            $sourceHost = parse_url($credentials['endpoint'] ?? '', PHP_URL_HOST);
+            $rawDomain = System::getEnv('_APP_DOMAIN', '');
+            $rawMigrationHost = System::getEnv('_APP_MIGRATION_HOST', '');
+            $localDomain = $rawDomain !== '' ? (parse_url('http://' . $rawDomain, PHP_URL_HOST) ?: '') : '';
+            $migrationHost = $rawMigrationHost !== '' ? (parse_url('http://' . $rawMigrationHost, PHP_URL_HOST) ?: '') : '';
+
+            $allowedHosts = array_filter([
+                $localDomain,
+                $localDomain !== '' ? '*.' . $localDomain : null,
+                $migrationHost,
+            ]);
+
+            if (!$this->sourceProject->isEmpty()) {
+                $rules = $this->dbForPlatform->find('rules', [
+                    Query::equal('projectInternalId', [$this->sourceProject->getSequence()]),
+                    Query::equal('type', ['api']),
+                    Query::limit(100),
+                ]);
+                foreach ($rules as $rule) {
+                    $allowedHosts[] = $rule->getAttribute('domain');
+                }
+            }
+
+            $isAppwriteToAppwrite = $source === SourceAppwrite::getName()
+                && $destination === DestinationAppwrite::getName();
+
             $sourceRegion = $this->sourceProject->getAttribute('region', 'default');
             $destinationRegion = $this->project->getAttribute('region', 'default');
-            $useAppwriteApiSource = $source === SourceAppwrite::getName()
-                && $destination === DestinationAppwrite::getName()
+            $useAppwriteApiSource = $isAppwriteToAppwrite
                 && $sourceRegion !== $destinationRegion;
-            if (! $useAppwriteApiSource) {
+
+            $isLoopback = is_string($sourceHost)
+                && in_array(strtolower($sourceHost), ['localhost', '127.0.0.1', '0.0.0.0', '::1'], true);
+
+            $isLocalEndpoint = $isLoopback
+                || (is_string($sourceHost) && !empty($allowedHosts) && (new Hostname($allowedHosts))->isValid($sourceHost))
+                || (empty($credentials['endpoint']) && $migrationHost !== '');
+
+            $isLocalSource = !$this->sourceProject->isEmpty()
+                && (!$isAppwriteToAppwrite || $isLocalEndpoint);
+
+            if ($isLocalSource) {
                 $projectDB = call_user_func($this->getProjectDB, $this->sourceProject);
+            } elseif ($isAppwriteToAppwrite) {
+                $useAppwriteApiSource = true;
+            } else {
+                throw new Exception(Exception::MIGRATION_SOURCE_PROJECT_NOT_FOUND);
             }
         }
         $getDatabasesDB = fn (Document $database): Database =>
@@ -221,6 +262,11 @@ class Migrations extends Action
         $queries = [];
         if ($source === SourceAppwrite::getName() && in_array($destination, [DestinationCSV::getName(), DestinationJSON::getName()])) {
             $queries = Query::parseQueries($migrationOptions['queries'] ?? []);
+        }
+
+        $sourceEndpoint = $credentials['endpoint'] ?? '';
+        if ($source === SourceAppwrite::getName() && !$useAppwriteApiSource) {
+            $sourceEndpoint = $this->resolveLocalEndpoint($sourceEndpoint);
         }
 
         $migrationSource = match ($source) {
@@ -247,7 +293,7 @@ class Migrations extends Action
             ),
             SourceAppwrite::getName() => new SourceAppwrite(
                 $credentials['projectId'],
-                $credentials['endpoint'],
+                $sourceEndpoint,
                 $credentials['apiKey'],
                 $getDatabasesDB,
                 $useAppwriteApiSource ? SourceAppwrite::SOURCE_API : SourceAppwrite::SOURCE_DATABASE,
@@ -457,12 +503,7 @@ class Migrations extends Action
         $aggregatedResources = [];
         $caughtError = null;
 
-        $host = System::getEnv('_APP_MIGRATION_HOST');
-        if (empty($host)) {
-            throw new \Exception('_APP_MIGRATION_HOST is not set');
-        }
-
-        $endpoint = 'http://' . $host . '/v1';
+        $endpoint = $this->getMigrationEndpoint();
 
         try {
             $credentials = $migration->getAttribute('credentials', []);
@@ -1009,5 +1050,33 @@ class Migrations extends Action
         );
         $publisherForUsage->enqueue($message);
         $usage->reset();
+    }
+
+    private function resolveLocalEndpoint(string $endpoint): string
+    {
+        if ($endpoint === '') {
+            return $this->getMigrationEndpoint();
+        }
+
+        $host = parse_url($endpoint, PHP_URL_HOST);
+        if (!is_string($host)) {
+            return $endpoint;
+        }
+
+        if (!in_array(strtolower($host), ['localhost', '127.0.0.1', '0.0.0.0', '::1'], true)) {
+            return $endpoint;
+        }
+
+        return $this->getMigrationEndpoint();
+    }
+
+    private function getMigrationEndpoint(): string
+    {
+        $host = System::getEnv('_APP_MIGRATION_HOST');
+        if (empty($host)) {
+            throw new \Exception('_APP_MIGRATION_HOST is not set');
+        }
+
+        return 'http://' . $host . '/v1';
     }
 }
