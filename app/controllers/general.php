@@ -988,7 +988,7 @@ App::init()
  * @see https://www.owasp.org/index.php/List_of_useful_HTTP_headers
  */
 App::init()
-    ->groups(['api', 'web'])
+    ->groups(['api', 'web', 'graphql'])
     ->inject('request')
     ->inject('response')
     ->inject('cors')
