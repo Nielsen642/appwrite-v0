@@ -11,6 +11,7 @@ use Appwrite\Event\Publisher\Func as FunctionPublisher;
 use Appwrite\Extend\Exception;
 use Appwrite\Extend\Exception as AppwriteException;
 use Appwrite\Functions\Validator\Headers;
+use Appwrite\Locale\GeoRecord;
 use Appwrite\Platform\Modules\Compute\Base;
 use Appwrite\SDK\AuthType;
 use Appwrite\SDK\ContentType;
@@ -21,7 +22,6 @@ use Appwrite\Utopia\Database\Documents\User;
 use Appwrite\Utopia\Response;
 use Executor\Exception\Timeout as ExecutorTimeout;
 use Executor\Executor;
-use MaxMind\Db\Reader;
 use Utopia\Auth\Proofs\Token;
 use Utopia\Auth\Store;
 use Utopia\Config\Config;
@@ -99,7 +99,7 @@ class Create extends Base
             ->inject('queueForEvents')
             ->inject('usage')
             ->inject('publisherForFunctions')
-            ->inject('geodb')
+            ->inject('geoRecord')
             ->inject('store')
             ->inject('proofForToken')
             ->inject('executor')
@@ -127,7 +127,7 @@ class Create extends Base
         Event $queueForEvents,
         Context $usage,
         FunctionPublisher $publisherForFunctions,
-        Reader $geodb,
+        GeoRecord $geoRecord,
         Store $store,
         Token $proofForToken,
         Executor $executor,
@@ -243,15 +243,11 @@ class Create extends Base
         $headers['x-appwrite-client-ip'] = $ip;
 
         if (!empty($ip)) {
-            $record = $geodb->get($ip);
+            $eu = Config::getParam('locale-eu');
 
-            if ($record) {
-                $eu = Config::getParam('locale-eu');
-
-                $headers['x-appwrite-country-code'] = $record['country']['iso_code'] ?? '';
-                $headers['x-appwrite-continent-code'] = $record['continent']['code'] ?? '';
-                $headers['x-appwrite-continent-eu'] = (\in_array($record['country']['iso_code'], $eu)) ? 'true' : 'false';
-            }
+            $headers['x-appwrite-country-code'] = $geoRecord->getCountryCode();
+            $headers['x-appwrite-continent-code'] = $geoRecord->getContinentCode();
+            $headers['x-appwrite-continent-eu'] = (\in_array(($geoRecord->getCountryCode()), $eu)) ? 'true' : 'false';
         }
 
         $headersFiltered = [];
@@ -260,8 +256,6 @@ class Create extends Base
                 $headersFiltered[] = ['name' => $key, 'value' => $value];
             }
         }
-
-
 
         $status = $async ? 'waiting' : 'processing';
 
