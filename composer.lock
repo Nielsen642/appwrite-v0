@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0c23c30bba86ad84377d4d1abce0992a",
+    "content-hash": "6d9e9def89afce07a6a1218de9eb128e",
     "packages": [
         {
             "name": "adhocore/jwt",
@@ -3923,16 +3923,16 @@
         },
         {
             "name": "utopia-php/database",
-            "version": "5.9.0",
+            "version": "dev-feat/explain",
             "source": {
                 "type": "git",
                 "url": "https://github.com/utopia-php/database.git",
-                "reference": "477bae83e27631f78c159f45b0441c0c7dc69050"
+                "reference": "658bc2c853968f75389453183e5e9f6b4883d1b4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/utopia-php/database/zipball/477bae83e27631f78c159f45b0441c0c7dc69050",
-                "reference": "477bae83e27631f78c159f45b0441c0c7dc69050",
+                "url": "https://api.github.com/repos/utopia-php/database/zipball/658bc2c853968f75389453183e5e9f6b4883d1b4",
+                "reference": "658bc2c853968f75389453183e5e9f6b4883d1b4",
                 "shasum": ""
             },
             "require": {
@@ -3977,9 +3977,9 @@
             ],
             "support": {
                 "issues": "https://github.com/utopia-php/database/issues",
-                "source": "https://github.com/utopia-php/database/tree/5.9.0"
+                "source": "https://github.com/utopia-php/database/tree/feat/explain"
             },
-            "time": "2026-05-17T15:57:21+00:00"
+            "time": "2026-06-02T14:37:13+00:00"
         },
         {
             "name": "utopia-php/detector",
@@ -4657,16 +4657,16 @@
         },
         {
             "name": "utopia-php/migration",
-            "version": "1.12.0",
+            "version": "dev-feat/appwrite-cursor-sequence",
             "source": {
                 "type": "git",
                 "url": "https://github.com/utopia-php/migration.git",
-                "reference": "3ee6e12af256726bddc3a0402c94535132abecc6"
+                "reference": "0e665fbc38aace2a74d954d4bdb3ebf1fe717c06"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/utopia-php/migration/zipball/3ee6e12af256726bddc3a0402c94535132abecc6",
-                "reference": "3ee6e12af256726bddc3a0402c94535132abecc6",
+                "url": "https://api.github.com/repos/utopia-php/migration/zipball/0e665fbc38aace2a74d954d4bdb3ebf1fe717c06",
+                "reference": "0e665fbc38aace2a74d954d4bdb3ebf1fe717c06",
                 "shasum": ""
             },
             "require": {
@@ -4706,9 +4706,9 @@
             ],
             "support": {
                 "issues": "https://github.com/utopia-php/migration/issues",
-                "source": "https://github.com/utopia-php/migration/tree/1.12.0"
+                "source": "https://github.com/utopia-php/migration/tree/feat/appwrite-cursor-sequence"
             },
-            "time": "2026-05-14T07:30:09+00:00"
+            "time": "2026-06-02T15:37:29+00:00"
         },
         {
             "name": "utopia-php/mongo",
@@ -8549,10 +8549,25 @@
             "time": "2026-05-27T13:05:51+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "utopia-php/database",
+            "version": "dev-feat/explain",
+            "alias": "5.9.0",
+            "alias_normalized": "5.9.0.0"
+        },
+        {
+            "package": "utopia-php/migration",
+            "version": "dev-feat/appwrite-cursor-sequence",
+            "alias": "1.12.0",
+            "alias_normalized": "1.12.0.0"
+        }
+    ],
     "minimum-stability": "dev",
     "stability-flags": {
-        "utopia-php/http": 5
+        "utopia-php/database": 20,
+        "utopia-php/http": 5,
+        "utopia-php/migration": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
