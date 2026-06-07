@@ -330,10 +330,15 @@ $http->on(Constant::EVENT_START, function ($http) use ($payloadSize, $totalWorke
 
             if ($dbForPlatform->getCollection(AuditAdapterSQL::COLLECTION)->isEmpty()) {
                 $adapter = new AdapterDatabase($dbForPlatform);
+                $indexDocs = array_filter(
+                    $adapter->getIndexDocuments(),
+                    fn ($doc) => $doc->getAttribute('type') !== Database::INDEX_FULLTEXT
+                        || $dbForPlatform->getAdapter()->getSupportForFulltextIndex()
+                );
                 $dbForPlatform->createCollection(
                     AuditAdapterSQL::COLLECTION,
                     $adapter->getAttributeDocuments(),
-                    $adapter->getIndexDocuments(),
+                    $indexDocs,
                 );
             }
 
@@ -473,10 +478,15 @@ $http->on(Constant::EVENT_START, function ($http) use ($payloadSize, $totalWorke
 
             if ($dbForProject->getCollection(AuditAdapterSQL::COLLECTION)->isEmpty()) {
                 $adapter = new AdapterDatabase($dbForProject);
+                $indexDocs = array_filter(
+                    $adapter->getIndexDocuments(),
+                    fn ($doc) => $doc->getAttribute('type') !== Database::INDEX_FULLTEXT
+                        || $dbForProject->getAdapter()->getSupportForFulltextIndex()
+                );
                 $dbForProject->createCollection(
                     AuditAdapterSQL::COLLECTION,
                     $adapter->getAttributeDocuments(),
-                    $adapter->getIndexDocuments(),
+                    $indexDocs,
                 );
             }
 

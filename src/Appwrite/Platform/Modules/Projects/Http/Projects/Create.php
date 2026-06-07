@@ -230,10 +230,15 @@ class Create extends Action
 
             $adapter = new AdapterDatabase($dbForProject);
             try {
+                $indexDocs = array_filter(
+                    $adapter->getIndexDocuments(),
+                    fn ($doc) => $doc->getAttribute('type') !== Database::INDEX_FULLTEXT
+                        || $dbForProject->getAdapter()->getSupportForFulltextIndex()
+                );
                 $dbForProject->createCollection(
                     $adapter->getCollectionName(),
                     $adapter->getAttributeDocuments(),
-                    $adapter->getIndexDocuments(),
+                    $indexDocs,
                 );
             } catch (Duplicate) {
                 // Audit collection already exists

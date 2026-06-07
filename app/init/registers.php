@@ -483,6 +483,8 @@ $register->set('db', function () {
             return new PDO($dsn, $dbUser, $dbPass, SQL::getPDOAttributes());
         case 'sqlite':
             $path = System::getEnv('_APP_DB_SQLITE_PATH', '/tmp/appwrite.db');
+            $dir = \dirname($path);
+            $path = "{$dir}/console.db";
             $pdo = new PDO("sqlite:{$path}", null, null, SQL::getPDOAttributes());
             $pdo->query('PRAGMA journal_mode=WAL');
             $pdo->query('PRAGMA busy_timeout=60000');
