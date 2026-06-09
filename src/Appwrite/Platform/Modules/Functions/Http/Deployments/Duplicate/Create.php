@@ -2,9 +2,8 @@
 
 namespace Appwrite\Platform\Modules\Functions\Http\Deployments\Duplicate;
 
+use Appwrite\Event\Build;
 use Appwrite\Event\Event;
-use Appwrite\Event\Message\Build as BuildMessage;
-use Appwrite\Event\Publisher\Build as BuildPublisher;
 use Appwrite\Extend\Exception;
 use Appwrite\SDK\AuthType;
 use Appwrite\SDK\Method;
@@ -62,10 +61,8 @@ class Create extends Action
             ->inject('response')
             ->inject('dbForProject')
             ->inject('queueForEvents')
-            ->inject('publisherForBuilds')
+            ->inject('queueForBuilds')
             ->inject('deviceForFunctions')
-            ->inject('project')
-            ->inject('platform')
             ->callback($this->action(...));
     }
 
@@ -76,10 +73,8 @@ class Create extends Action
         Response $response,
         Database $dbForProject,
         Event $queueForEvents,
-        BuildPublisher $publisherForBuilds,
-        Device $deviceForFunctions,
-        Document $project,
-        array $platform
+        Build $queueForBuilds,
+        Device $deviceForFunctions
     ) {
         $function = $dbForProject->getDocument('functions', $functionId);
 
@@ -120,25 +115,10 @@ class Create extends Action
             'buildLogs' => '',
         ]));
 
-        $function = $function
-            ->setAttribute('latestDeploymentId', $deployment->getId())
-            ->setAttribute('latestDeploymentInternalId', $deployment->getSequence())
-            ->setAttribute('latestDeploymentCreatedAt', $deployment->getCreatedAt())
-            ->setAttribute('latestDeploymentStatus', $deployment->getAttribute('status', ''));
-        $dbForProject->updateDocument('functions', $function->getId(), new Document([
-            'latestDeploymentId' => $function->getAttribute('latestDeploymentId'),
-            'latestDeploymentInternalId' => $function->getAttribute('latestDeploymentInternalId'),
-            'latestDeploymentCreatedAt' => $function->getAttribute('latestDeploymentCreatedAt'),
-            'latestDeploymentStatus' => $function->getAttribute('latestDeploymentStatus'),
-        ]));
-
-        $publisherForBuilds->enqueue(new BuildMessage(
-            project: $project,
-            resource: $function,
-            deployment: $deployment,
-            type: BUILD_TYPE_DEPLOYMENT,
-            platform: $platform,
-        ));
+        $queueForBuilds
+            ->setType(BUILD_TYPE_DEPLOYMENT)
+            ->setResource($function)
+            ->setDeployment($deployment);
 
         $queueForEvents
             ->setParam('functionId', $function->getId())
