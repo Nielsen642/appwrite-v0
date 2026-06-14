@@ -14,13 +14,18 @@ use Utopia\Messaging\Messages\Email\Attachment;
 use Utopia\Platform\Action;
 use Utopia\Queue\Message;
 use Utopia\Registry\Registry;
+use Utopia\Span\Span;
 use Utopia\System\System;
+use Utopia\Telemetry\Adapter as Telemetry;
+use Utopia\Telemetry\Counter;
 
 class Mails extends Action
 {
     protected int $previewMaxLen = 150;
 
     protected string $whitespaceCodes = '&#xa0;&#x200C;&#x200B;&#x200D;&#x200E;&#x200F;&#xFEFF;';
+
+    private ?Counter $sendCounter = null;
 
 
     public static function getName(): string
@@ -39,6 +44,7 @@ class Mails extends Action
             ->inject('project')
             ->inject('register')
             ->inject('log')
+            ->inject('telemetry')
             ->callback($this->action(...));
     }
 
@@ -55,12 +61,15 @@ class Mails extends Action
      * @param Document $project
      * @param Registry $register
      * @param Log $log
+     * @param Telemetry|null $telemetry
      * @return void
      * @throws Exception
      */
-    public function action(Message $message, Document $project, Registry $register, Log $log): void
+    public function action(Message $message, Document $project, Registry $register, Log $log, ?Telemetry $telemetry = null): void
     {
         Runtime::setHookFlags(SWOOLE_HOOK_ALL ^ SWOOLE_HOOK_TCP);
+
+        $this->sendCounter ??= $telemetry?->createCounter('worker.mails.send');
         $payload = $message->getPayload();
 
         if (empty($payload)) {
@@ -81,6 +90,12 @@ class Mails extends Action
 
         $recipient = $payload['recipient'];
         $subject = $payload['subject'];
+        $template = $payload['template'] ?? 'unknown';
+        $recipientDomain = \strtolower(\substr(\strrchr($recipient, '@') ?: '', 1));
+
+        Span::add('mail.template', $template);
+        Span::add('mail.smtp_type', $type);
+        Span::add('mail.recipient_domain', $recipientDomain);
         $variables = $payload['variables'];
         $variables['host'] = $protocol . '://' . $hostname;
         $name = $payload['name'];
@@ -206,10 +221,24 @@ class Mails extends Action
         try {
             $adapter->send($emailMessage);
         } catch (\Throwable $error) {
+            Span::add('mail.status', 'failure');
+            $this->sendCounter?->add(1, [
+                'template' => $template,
+                'smtp_type' => $type,
+                'result' => 'failure',
+            ]);
+
             if ($type === 'smtp') {
                 throw new Exception('Error sending mail: ' . $error->getMessage(), 401);
             }
             throw new Exception('Error sending mail: ' . $error->getMessage(), 500);
         }
+
+        Span::add('mail.status', 'success');
+        $this->sendCounter?->add(1, [
+            'template' => $template,
+            'smtp_type' => $type,
+            'result' => 'success',
+        ]);
     }
 }
