@@ -263,6 +263,7 @@ jobs:
               { name: 'Webhooks',          runner: runner4, functional: true,  processes: null, timeout: 20 },
               { name: 'VCS',               runner: runner4, functional: true,  processes: null, timeout: 20 },
               { name: 'Messaging',         runner: runner4, functional: true,  processes: null, timeout: 20 },
+              { name: 'Notifications',     runner: runner4, functional: true,  processes: null, timeout: 20 },
               { name: 'Migrations',        runner: runner4, functional: true,  processes: 1,    timeout: 20 },
               { name: 'Project',           runner: runner4, functional: true,  processes: null, timeout: 20 },
               { name: 'Presences',         runner: runner4, functional: true,  processes: null, timeout: 20 },
