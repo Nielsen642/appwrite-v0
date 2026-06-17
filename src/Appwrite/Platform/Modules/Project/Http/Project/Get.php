@@ -26,7 +26,6 @@ class Get extends Action
         $this
             ->setHttpMethod(Action::HTTP_REQUEST_METHOD_GET)
             ->setHttpPath('/v1/project')
-            ->httpAlias('/v1/projects/:projectId')
             ->desc('Get project')
             ->groups(['api', 'project'])
             ->label('scope', 'project.read')
@@ -34,7 +33,7 @@ class Get extends Action
                 namespace: 'project',
                 group: null,
                 name: 'get',
-                description: <<<EOT
+                description: <<<'EOT'
                 Get a project.
                 EOT,
                 auth: [AuthType::ADMIN, AuthType::KEY],
@@ -42,7 +41,7 @@ class Get extends Action
                     new SDKResponse(
                         code: Response::STATUS_CODE_OK,
                         model: Response::MODEL_PROJECT,
-                    )
+                    ),
                 ],
                 contentType: ContentType::NONE
             ))
