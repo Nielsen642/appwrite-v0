@@ -854,6 +854,78 @@ Http::shutdown()
 Http::shutdown()
     ->groups(['api'])
     ->inject('route')
+    ->inject('response')
+    ->inject('project')
+    ->inject('user')
+    ->inject('queueForRealtime')
+    ->inject('dbForPlatform')
+    ->inject('authorization')
+    ->inject('apiKey')
+    ->inject('mode')
+    ->action(function (Route $route, Response $response, Document $project, User $user, Realtime $queueForRealtime, Database $dbForPlatform, Authorization $authorization, ?Key $apiKey, string $mode) {
+        /**
+         * Persist completed stage when the route matches a configured SDK method (stored on project as `onboarding`: stageId → row).
+         */
+        if ($response->getStatusCode() >= 200 && $response->getStatusCode() < 300 && $project->getId() !== 'console') {
+            $sdkLabel = $route->getLabel('sdk', false);
+            $stageId = null;
+            if ($sdkLabel !== false && $sdkLabel !== null) {
+                $sdkIndex = Config::getParam('onboarding', [])['sdkIndex'] ?? [];
+                foreach ($sdkLabel instanceof Method ? [$sdkLabel] : (\is_array($sdkLabel) ? $sdkLabel : []) as $sdkMethod) {
+                    if ($sdkMethod instanceof Method && isset($sdkIndex[$k = $sdkMethod->getNamespace() . '.' . $sdkMethod->getMethodName()])) {
+                        $stageId = $sdkIndex[$k];
+                        break;
+                    }
+                }
+            }
+            if ($stageId !== null) {
+                $byStageId = $project->getAttribute('onboarding', []);
+                if (! \is_array($byStageId)) {
+                    $byStageId = [];
+                }
+                $done = \is_array($byStageId[$stageId] ?? null) ? ($byStageId[$stageId]['status'] ?? '') : '';
+                if ($done !== ONBOARDING_STATUS_COMPLETED && $done !== ONBOARDING_STATUS_SKIPPED) {
+                    $actorType = ($apiKey !== null && $apiKey->getRole() === User::ROLE_APPS)
+                        ? match ($apiKey->getType()) {
+                            API_KEY_ACCOUNT => ACTIVITY_TYPE_KEY_ACCOUNT,
+                            API_KEY_ORGANIZATION => ACTIVITY_TYPE_KEY_ORGANIZATION,
+                            API_KEY_STANDARD, API_KEY_DYNAMIC => ACTIVITY_TYPE_KEY_PROJECT,
+                            default => ACTIVITY_TYPE_KEY_PROJECT,
+                        }
+                    : (! $user->isEmpty()
+                        ? ($mode === APP_MODE_ADMIN ? ACTIVITY_TYPE_ADMIN : ACTIVITY_TYPE_USER)
+                        : ACTIVITY_TYPE_GUEST);
+                    $byStageId[$stageId] = [
+                        'status' => ONBOARDING_STATUS_COMPLETED,
+                        'at' => DateTime::now(),
+                        'actorType' => $actorType,
+                    ];
+                    $authorization->skip(fn () => $dbForPlatform->updateDocument('projects', $project->getId(), new Document([
+                        'onboarding' => $byStageId,
+                    ])));
+
+                    $queueForRealtime->reset();
+                    $queueForRealtime
+                        ->setProject($project)
+                        ->setSubscribers(['console'])
+                        ->setEvent('projects.[projectId].stages.[stageId].complete')
+                        ->setParam('projectId', $project->getId())
+                        ->setParam('stageId', $stageId)
+                        ->setPayload([
+                            'stageId' => $stageId,
+                            'status' => ONBOARDING_STATUS_COMPLETED,
+                            'at' => $byStageId[$stageId]['at'],
+                            'actorType' => $actorType,
+                        ])
+                        ->trigger();
+                }
+            }
+        }
+    });
+
+Http::shutdown()
+    ->groups(['api'])
+    ->inject('route')
     ->inject('request')
     ->inject('response')
     ->inject('project')
