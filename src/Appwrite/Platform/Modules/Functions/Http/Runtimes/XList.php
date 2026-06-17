@@ -3,6 +3,7 @@
 namespace Appwrite\Platform\Modules\Functions\Http\Runtimes;
 
 use Appwrite\Platform\Modules\Compute\Base;
+use Appwrite\Runtimes\Runtime;
 use Appwrite\SDK\AuthType;
 use Appwrite\SDK\Method;
 use Appwrite\SDK\Response as SDKResponse;
@@ -59,6 +60,10 @@ class XList extends Base
         $allowed = [];
         foreach ($runtimes as $id => $runtime) {
             if (!empty($allowList) && !\in_array($id, $allowList)) {
+                continue;
+            }
+
+            if (!\in_array(Runtime::SERVICE_FUNCTIONS, $runtime['services'] ?? [Runtime::SERVICE_FUNCTIONS], true)) {
                 continue;
             }
 
