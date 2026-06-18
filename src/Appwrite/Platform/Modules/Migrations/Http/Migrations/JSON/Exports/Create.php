@@ -159,6 +159,7 @@ class Create extends Action
                 'columns' => $columns,
                 'queries' => $queries,
                 'notify' => $notify,
+                'userId' => $user->getId(),
                 'userInternalId' => $user->getSequence(),
             ],
         ]));

@@ -739,13 +739,16 @@ class Migrations extends Action
         $options = $migration->getAttribute('options', []);
         $bucketId = 'default'; // Always use platform default bucket
         $filename = $options['filename'] ?? 'export_' . \time();
+        $userId = $options['userId'] ?? '';
         $userInternalId = $options['userInternalId'] ?? '';
-        $user = $this->dbForProject->findOne('users', [
-            Query::equal('$sequence', [$userInternalId])
-        ]);
+        $user = empty($userId)
+            ? $this->dbForPlatform->findOne('users', [
+                Query::equal('$sequence', [$userInternalId])
+            ])
+            : $this->dbForPlatform->getDocument('users', $userId);
 
         if ($user->isEmpty()) {
-            throw new \Exception('User ' . $userInternalId . ' not found');
+            throw new \Exception('User ' . ($userId ?: $userInternalId) . ' not found');
         }
 
         $bucket = $this->dbForPlatform->getDocument('buckets', $bucketId);

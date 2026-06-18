@@ -174,6 +174,7 @@ class Create extends Action
                 'escape' => $escape,
                 'header' => $header,
                 'notify' => $notify,
+                'userId' => $user->getId(),
                 'userInternalId' => $user->getSequence(),
             ],
         ]));
