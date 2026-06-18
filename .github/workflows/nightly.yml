@@ -1,5 +1,6 @@
 name: Nightly Security Scan
 on:
+  pull_request:
   schedule:
     - cron: '0 0 * * *'  # 12am UTC daily runtime
   workflow_dispatch:
