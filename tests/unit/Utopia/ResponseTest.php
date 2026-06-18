@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Utopia;
 
 use Appwrite\Utopia\Response;
+use Appwrite\Utopia\Response\Model\Project as ProjectModel;
+use Appwrite\Utopia\Response\Model\ProjectAuthMethod;
+use Appwrite\Utopia\Response\Model\ProjectProtocol;
+use Appwrite\Utopia\Response\Model\ProjectService;
 use Exception;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -99,6 +103,46 @@ final class ResponseTest extends TestCase
         $this->assertArrayHasKey('boolean', $output);
         $this->assertArrayHasKey('required', $output);
         $this->assertEquals('default', $output['required']);
+    }
+
+    public function testProjectModelIncludesOAuth2ServerDefaults(): void
+    {
+        $this->response->setModel(new ProjectModel());
+        $this->response->setModel(new ProjectAuthMethod());
+        $this->response->setModel(new ProjectProtocol());
+        $this->response->setModel(new ProjectService());
+
+        $output = $this->response->output(new Document([
+            '$id' => 'project',
+            '$createdAt' => '2026-06-18T00:00:00.000+00:00',
+            '$updatedAt' => '2026-06-18T00:00:00.000+00:00',
+            'accessedAt' => '',
+            'blocks' => [],
+            'devKeys' => [],
+            'labels' => [],
+            'name' => 'Project',
+            'pingCount' => 0,
+            'pingedAt' => '',
+            'region' => 'default',
+            'smtp' => [],
+            'status' => 'active',
+            'teamId' => 'team',
+        ]), Response::MODEL_PROJECT);
+
+        $this->assertFalse($output['oAuth2ServerEnabled']);
+        $this->assertSame('', $output['oAuth2ServerAuthorizationUrl']);
+        $this->assertSame([], $output['oAuth2ServerScopes']);
+        $this->assertSame([], $output['oAuth2ServerAuthorizationDetailsTypes']);
+        $this->assertSame(0, $output['oAuth2ServerAccessTokenDuration']);
+        $this->assertSame(0, $output['oAuth2ServerRefreshTokenDuration']);
+        $this->assertSame(0, $output['oAuth2ServerPublicAccessTokenDuration']);
+        $this->assertSame(0, $output['oAuth2ServerPublicRefreshTokenDuration']);
+        $this->assertFalse($output['oAuth2ServerConfidentialPkce']);
+        $this->assertSame('', $output['oAuth2ServerVerificationUrl']);
+        $this->assertSame(0, $output['oAuth2ServerUserCodeLength']);
+        $this->assertSame('', $output['oAuth2ServerUserCodeFormat']);
+        $this->assertSame(0, $output['oAuth2ServerDeviceCodeDuration']);
+        $this->assertSame('', $output['oAuth2ServerDiscoveryUrl']);
     }
 
     public function testResponseModelRequiredException(): void

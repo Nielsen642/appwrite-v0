@@ -740,7 +740,7 @@ class Migrations extends Action
         $bucketId = 'default'; // Always use platform default bucket
         $filename = $options['filename'] ?? 'export_' . \time();
         $userInternalId = $options['userInternalId'] ?? '';
-        $user = $this->dbForPlatform->findOne('users', [
+        $user = $this->dbForProject->findOne('users', [
             Query::equal('$sequence', [$userInternalId])
         ]);
 
@@ -820,7 +820,6 @@ class Migrations extends Action
 
         Console::info("Created file document in bucket: $fileId");
 
-        // Generate JWT valid for 1 hour
         $maxAge = 60 * 60;
         $encoder = new JWT(System::getEnv('_APP_OPENSSL_KEY_V1'), 'HS256', $maxAge, 0);
         $jwt = $encoder->encode([
@@ -831,7 +830,6 @@ class Migrations extends Action
             'disposition' => 'attachment',
         ]);
 
-        // Generate download URL with JWT
         $endpoint = System::getEnv('_APP_DOMAIN', '');
         $protocol = System::getEnv('_APP_OPTIONS_FORCE_HTTPS', 'disabled') === 'enabled' ? 'https' : 'http';
 
@@ -854,7 +852,7 @@ class Migrations extends Action
     }
 
     /**
-     * Send CSV export notification email
+     * Send export notification email
      *
      * @param bool $success Whether the export was successful
      * @param Document $project
@@ -894,7 +892,6 @@ class Migrations extends Action
             ? 'success'
             : 'failure';
 
-        // Get localized email content — replace {{type}} with export format (CSV/JSON)
         $subject = \str_replace('{{type}}', $exportType, $locale->getText("emails.dataExport.{$emailType}.subject"));
         $preview = \str_replace('{{type}}', $exportType, $locale->getText("emails.dataExport.{$emailType}.preview"));
         $hello = $locale->getText("emails.dataExport.{$emailType}.hello");
@@ -904,7 +901,6 @@ class Migrations extends Action
         $signature = $locale->getText("emails.dataExport.{$emailType}.signature");
         $buttonText = $success ? $locale->getText("emails.dataExport.{$emailType}.buttonText") : '';
 
-        // Build email body using appropriate template
         $templatePath = $success
             ? __DIR__ . '/../../../../app/config/locale/templates/email-inner-base.tpl'
             : __DIR__ . '/../../../../app/config/locale/templates/email-export-failed.tpl';

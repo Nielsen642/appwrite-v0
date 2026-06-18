@@ -193,6 +193,92 @@ class Project extends Model
                 'default' => '',
                 'example' => self::TYPE_DATETIME_EXAMPLE,
             ])
+            ->addRule('oAuth2ServerEnabled', [
+                'type' => self::TYPE_BOOLEAN,
+                'description' => 'OAuth2 server status.',
+                'default' => false,
+                'example' => false,
+            ])
+            ->addRule('oAuth2ServerAuthorizationUrl', [
+                'type' => self::TYPE_STRING,
+                'description' => 'OAuth2 server authorization URL.',
+                'default' => '',
+                'example' => '',
+            ])
+            ->addRule('oAuth2ServerScopes', [
+                'type' => self::TYPE_STRING,
+                'description' => 'OAuth2 server allowed scopes.',
+                'default' => [],
+                'example' => [],
+                'array' => true,
+            ])
+            ->addRule('oAuth2ServerAuthorizationDetailsTypes', [
+                'type' => self::TYPE_STRING,
+                'description' => 'OAuth2 server authorization details types.',
+                'default' => [],
+                'example' => [],
+                'array' => true,
+            ])
+            ->addRule('oAuth2ServerAccessTokenDuration', [
+                'type' => self::TYPE_INTEGER,
+                'description' => 'OAuth2 server access token duration.',
+                'default' => 0,
+                'example' => 0,
+            ])
+            ->addRule('oAuth2ServerRefreshTokenDuration', [
+                'type' => self::TYPE_INTEGER,
+                'description' => 'OAuth2 server refresh token duration.',
+                'default' => 0,
+                'example' => 0,
+            ])
+            ->addRule('oAuth2ServerPublicAccessTokenDuration', [
+                'type' => self::TYPE_INTEGER,
+                'description' => 'OAuth2 server public access token duration.',
+                'default' => 0,
+                'example' => 0,
+            ])
+            ->addRule('oAuth2ServerPublicRefreshTokenDuration', [
+                'type' => self::TYPE_INTEGER,
+                'description' => 'OAuth2 server public refresh token duration.',
+                'default' => 0,
+                'example' => 0,
+            ])
+            ->addRule('oAuth2ServerConfidentialPkce', [
+                'type' => self::TYPE_BOOLEAN,
+                'description' => 'OAuth2 server confidential PKCE status.',
+                'default' => false,
+                'example' => false,
+            ])
+            ->addRule('oAuth2ServerVerificationUrl', [
+                'type' => self::TYPE_STRING,
+                'description' => 'OAuth2 server verification URL.',
+                'default' => '',
+                'example' => '',
+            ])
+            ->addRule('oAuth2ServerUserCodeLength', [
+                'type' => self::TYPE_INTEGER,
+                'description' => 'OAuth2 server device flow user code length.',
+                'default' => 0,
+                'example' => 0,
+            ])
+            ->addRule('oAuth2ServerUserCodeFormat', [
+                'type' => self::TYPE_STRING,
+                'description' => 'OAuth2 server device flow user code format.',
+                'default' => '',
+                'example' => '',
+            ])
+            ->addRule('oAuth2ServerDeviceCodeDuration', [
+                'type' => self::TYPE_INTEGER,
+                'description' => 'OAuth2 server device code duration.',
+                'default' => 0,
+                'example' => 0,
+            ])
+            ->addRule('oAuth2ServerDiscoveryUrl', [
+                'type' => self::TYPE_STRING,
+                'description' => 'OAuth2 server discovery URL.',
+                'default' => '',
+                'example' => '',
+            ])
         ;
     }
 
